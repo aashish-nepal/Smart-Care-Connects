@@ -297,7 +297,7 @@ function Page() {
                 </div>
                 <div className="hidden lg:block">
                   <Image
-                    src="/images/doctor-three.webp"
+                    src="/images/doctor-three.jpeg"
                     alt="Logo"
                     width={450}
                     height={300}
