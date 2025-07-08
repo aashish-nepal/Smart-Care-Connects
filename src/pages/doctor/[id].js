@@ -1,11 +1,19 @@
 "use client";
 import { useRouter } from "next/router";
 import React, { useEffect, useState } from "react"; // Updated import to include React
-import { collection, onSnapshot, query, where, doc, updateDoc } from "firebase/firestore";
+import {
+  collection,
+  onSnapshot,
+  query,
+  where,
+  doc,
+  updateDoc,
+} from "firebase/firestore";
 import { db } from "../../lib/firebaseConfig";
 import Chat from "../../../src/app/Components/Chat";
 import UnreadBadge from "../../app/Components/UnreadBadge";
 import ChatModal from "../../app/Components/ChatModal";
+import Image from "next/image";
 
 function DoctorProfilePage() {
   const router = useRouter();
@@ -15,11 +23,11 @@ function DoctorProfilePage() {
   const [error, setError] = useState(null);
   const [patients, setPatients] = useState([]);
   const [activeSection, setActiveSection] = useState("Profile Overview");
-  const currentDateTime = new Date();
+  const currentDateTime = React.useMemo(() => new Date(), []);
   const [chatOpen, setChatOpen] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [unreadCounts, setUnreadCounts] = useState({});
-  
+
   // Settings state
   const [editMode, setEditMode] = useState(false);
   const [formData, setFormData] = useState({
@@ -75,7 +83,8 @@ function DoctorProfilePage() {
           consultation_fee: data.consultation_fee || "",
         });
         if (data.availability) setAvailability(data.availability);
-        if (data.notificationPrefs) setNotificationPrefs(data.notificationPrefs);
+        if (data.notificationPrefs)
+          setNotificationPrefs(data.notificationPrefs);
         await fetchPatients(data.id);
       } catch (err) {
         setError(err.message || "An error occurred");
@@ -91,7 +100,11 @@ function DoctorProfilePage() {
     if (!doctor) return;
 
     const messagesRef = collection(db, "messages");
-    const q = query(messagesRef, where("recipientId", "==", doctor.id), where("read", "==", false));
+    const q = query(
+      messagesRef,
+      where("recipientId", "==", doctor.id),
+      where("read", "==", false)
+    );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const counts = {};
@@ -107,7 +120,9 @@ function DoctorProfilePage() {
 
   const fetchPatients = async (doctorId) => {
     try {
-      const response = await fetch(`/api/get-appointments?doctorId=${doctorId}`);
+      const response = await fetch(
+        `/api/get-appointments?doctorId=${doctorId}`
+      );
       const data = await response.json();
       if (response.ok) setPatients(data);
       else console.error("Error fetching patients:", data.error);
@@ -118,16 +133,22 @@ function DoctorProfilePage() {
 
   useEffect(() => {
     if (!id) return;
-    const unsubscribe = onSnapshot(collection(db, "appoinments"), (snapshot) => {
-      const updatedPatients = snapshot.docs
-        .map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-          isExpired: new Date(`${doc.data().appointmentDate} ${doc.data().appointmentTime}`) < currentDateTime,
-        }))
-        .filter((appointment) => appointment.doctorId === id);
-      setPatients(updatedPatients);
-    });
+    const unsubscribe = onSnapshot(
+      collection(db, "appoinments"),
+      (snapshot) => {
+        const updatedPatients = snapshot.docs
+          .map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+            isExpired:
+              new Date(
+                `${doc.data().appointmentDate} ${doc.data().appointmentTime}`
+              ) < currentDateTime,
+          }))
+          .filter((appointment) => appointment.doctorId === id);
+        setPatients(updatedPatients);
+      }
+    );
 
     return () => unsubscribe();
   }, [id, currentDateTime]);
@@ -146,12 +167,18 @@ function DoctorProfilePage() {
   const handleAvailabilityChange = (day, field, value) => {
     setAvailability({
       ...availability,
-      [day]: { ...availability[day], [field]: field === "available" ? !availability[day].available : value },
+      [day]: {
+        ...availability[day],
+        [field]: field === "available" ? !availability[day].available : value,
+      },
     });
   };
 
   const handleNotificationChange = (type) => {
-    setNotificationPrefs({ ...notificationPrefs, [type]: !notificationPrefs[type] });
+    setNotificationPrefs({
+      ...notificationPrefs,
+      [type]: !notificationPrefs[type],
+    });
   };
 
   const handlePasswordChange = (e) => {
@@ -198,7 +225,11 @@ function DoctorProfilePage() {
     try {
       setSettingsSuccess("Password updated successfully!");
       setSettingsError("");
-      setPasswordData({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setPasswordData({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
       setTimeout(() => setSettingsSuccess(""), 3000);
     } catch (err) {
       setSettingsError("Failed to update password. Please try again.");
@@ -206,33 +237,38 @@ function DoctorProfilePage() {
     }
   };
 
-  if (loading) return (
-    <div style={styles.loadingContainer}>
-      <div style={styles.loadingSpinner}></div>
-      <p style={styles.loadingText}>Loading your profile...</p>
-    </div>
-  );
-  
-  if (error) return (
-    <div style={styles.errorContainer}>
-      <div style={styles.errorIcon}>⚠️</div>
-      <h3 style={styles.errorTitle}>Error Loading Profile</h3>
-      <p style={styles.errorText}>{error}</p>
-      <button 
-        onClick={() => window.location.reload()} 
-        style={styles.retryButton}
-      >
-        Try Again
-      </button>
-    </div>
-  );
-  
-  if (!doctor) return (
-    <div style={styles.notFoundContainer}>
-      <h3 style={styles.notFoundTitle}>Doctor Not Found</h3>
-      <p style={styles.notFoundText}>The requested doctor profile could not be found.</p>
-    </div>
-  );
+  if (loading)
+    return (
+      <div style={styles.loadingContainer}>
+        <div style={styles.loadingSpinner}></div>
+        <p style={styles.loadingText}>Loading your profile...</p>
+      </div>
+    );
+
+  if (error)
+    return (
+      <div style={styles.errorContainer}>
+        <div style={styles.errorIcon}>⚠️</div>
+        <h3 style={styles.errorTitle}>Error Loading Profile</h3>
+        <p style={styles.errorText}>{error}</p>
+        <button
+          onClick={() => window.location.reload()}
+          style={styles.retryButton}
+        >
+          Try Again
+        </button>
+      </div>
+    );
+
+  if (!doctor)
+    return (
+      <div style={styles.notFoundContainer}>
+        <h3 style={styles.notFoundTitle}>Doctor Not Found</h3>
+        <p style={styles.notFoundText}>
+          The requested doctor profile could not be found.
+        </p>
+      </div>
+    );
 
   const renderSection = () => {
     switch (activeSection) {
@@ -241,31 +277,49 @@ function DoctorProfilePage() {
           <div style={styles.profileCard}>
             <div style={styles.profileHeader}>
               <div style={styles.avatarContainer}>
-                <img
+                <Image
                   src="https://th.bing.com/th/id/OIP.Z-jIioX1b136277SvqD10QHaHx?rs=1&pid=ImgDetMain"
                   alt="Profile"
+                  width={80}
+                  height={80}
                   style={styles.avatar}
                 />
               </div>
               <div style={styles.profileTitles}>
                 <h2 style={styles.doctorName}>Dr. {doctor.full_name}</h2>
-                <p style={styles.doctorSpeciality}>{doctor.speciality || "Medical Specialist"}</p>
+                <p style={styles.doctorSpeciality}>
+                  {doctor.speciality || "Medical Specialist"}
+                </p>
                 <div style={styles.ratingContainer}>
                   <span style={styles.ratingStars}>★★★★★</span>
                   <span style={styles.ratingText}>5.0 (24 reviews)</span>
                 </div>
               </div>
             </div>
-            
+
             <div style={styles.profileDetails}>
               <h3 style={styles.sectionTitle}>Professional Information</h3>
               <div style={styles.detailsGrid}>
                 {[
                   { icon: "📧", label: "Email", value: doctor.email },
-                  { icon: "📱", label: "Phone", value: doctor.phone_number || "Not provided" },
+                  {
+                    icon: "📱",
+                    label: "Phone",
+                    value: doctor.phone_number || "Not provided",
+                  },
                   { icon: "🆔", label: "NMC Number", value: doctor.nmc_number },
-                  { icon: "💼", label: "Speciality", value: doctor.speciality || "Not specified" },
-                  { icon: "💰", label: "Consultation Fee", value: doctor.consultation_fee ? `$${doctor.consultation_fee}` : "Not set" },
+                  {
+                    icon: "💼",
+                    label: "Speciality",
+                    value: doctor.speciality || "Not specified",
+                  },
+                  {
+                    icon: "💰",
+                    label: "Consultation Fee",
+                    value: doctor.consultation_fee
+                      ? `$${doctor.consultation_fee}`
+                      : "Not set",
+                  },
                 ].map((item, index) => (
                   <div key={`info-${index}`} style={styles.detailItem}>
                     <span style={styles.detailIcon}>{item.icon}</span>
@@ -276,7 +330,7 @@ function DoctorProfilePage() {
                   </div>
                 ))}
               </div>
-              
+
               <h3 style={styles.sectionTitle}>About Me</h3>
               <div style={styles.bioContainer}>
                 {doctor.bio ? (
@@ -285,7 +339,7 @@ function DoctorProfilePage() {
                   <p style={styles.emptyBio}>No bio provided</p>
                 )}
               </div>
-              
+
               <h3 style={styles.sectionTitle}>Availability</h3>
               <div style={styles.availabilityGrid}>
                 {Object.entries(availability).map(([day, schedule]) => (
@@ -295,7 +349,8 @@ function DoctorProfilePage() {
                     </span>
                     {schedule.available ? (
                       <span style={styles.availabilityTime}>
-                        {formatTimeTo12Hour(schedule.start)} - {formatTimeTo12Hour(schedule.end)}
+                        {formatTimeTo12Hour(schedule.start)} -{" "}
+                        {formatTimeTo12Hour(schedule.end)}
                       </span>
                     ) : (
                       <span style={styles.availabilityClosed}>Closed</span>
@@ -306,7 +361,7 @@ function DoctorProfilePage() {
             </div>
           </div>
         );
-        
+
       case "Patients":
         return (
           <div style={styles.patientsContainer}>
@@ -319,26 +374,37 @@ function DoctorProfilePage() {
                 </div>
                 <div style={styles.statCard}>
                   <span style={styles.statNumber}>
-                    {patients.filter(p => !p.isExpired).length}
+                    {patients.filter((p) => !p.isExpired).length}
                   </span>
                   <span style={styles.statLabel}>Upcoming</span>
                 </div>
                 <div style={styles.statCard}>
                   <span style={styles.statNumber}>
-                    {patients.filter(p => p.isExpired).length}
+                    {patients.filter((p) => p.isExpired).length}
                   </span>
                   <span style={styles.statLabel}>Completed</span>
                 </div>
               </div>
             </div>
-            
+
             {patients.length > 0 ? (
               <div style={styles.tableContainer}>
                 <table style={styles.patientTable}>
                   <thead>
                     <tr style={styles.tableHeader}>
-                      {["Patient", "Details", "Appointment", "Status", "Actions"].map((header, index) => (
-                        <th key={`header-${index}`} style={styles.tableHeaderCell}>{header}</th>
+                      {[
+                        "Patient",
+                        "Details",
+                        "Appointment",
+                        "Status",
+                        "Actions",
+                      ].map((header, index) => (
+                        <th
+                          key={`header-${index}`}
+                          style={styles.tableHeaderCell}
+                        >
+                          {header}
+                        </th>
                       ))}
                     </tr>
                   </thead>
@@ -348,7 +414,8 @@ function DoctorProfilePage() {
                         <td style={styles.tableCell}>
                           <div style={styles.patientInfo}>
                             <div style={styles.patientAvatar}>
-                              {patient.firstName.charAt(0)}{patient.lastName.charAt(0)}
+                              {patient.firstName.charAt(0)}
+                              {patient.lastName.charAt(0)}
                             </div>
                             <div>
                               <div style={styles.patientName}>
@@ -381,12 +448,16 @@ function DoctorProfilePage() {
                           </div>
                         </td>
                         <td style={styles.tableCell}>
-                          <div style={{
-                            ...styles.statusBadge,
-                            backgroundColor: patient.isExpired ? '#f0f0f0' : '#e3f2fd',
-                            color: patient.isExpired ? '#666' : '#1976d2'
-                          }}>
-                            {patient.isExpired ? 'Completed' : 'Upcoming'}
+                          <div
+                            style={{
+                              ...styles.statusBadge,
+                              backgroundColor: patient.isExpired
+                                ? "#f0f0f0"
+                                : "#e3f2fd",
+                              color: patient.isExpired ? "#666" : "#1976d2",
+                            }}
+                          >
+                            {patient.isExpired ? "Completed" : "Upcoming"}
                           </div>
                         </td>
                         <td style={styles.tableCell}>
@@ -396,7 +467,9 @@ function DoctorProfilePage() {
                           >
                             <span style={styles.chatIcon}>💬</span>
                             Chat
-                            <UnreadBadge count={unreadCounts[patient.id] || 0} />
+                            <UnreadBadge
+                              count={unreadCounts[patient.id] || 0}
+                            />
                           </button>
                         </td>
                       </tr>
@@ -409,56 +482,57 @@ function DoctorProfilePage() {
                 <div style={styles.noPatientsIcon}>👨‍⚕️</div>
                 <h3 style={styles.noPatientsTitle}>No Patients Yet</h3>
                 <p style={styles.noPatientsText}>
-                  You don't have any patients scheduled yet. New appointments will appear here.
+                  You don&apos;t have any patients scheduled yet. New
+                  appointments will appear here.
                 </p>
               </div>
             )}
           </div>
         );
-        
+
       case "Settings":
         return (
           <div style={styles.settingsContainer}>
             <div style={styles.settingsTabs}>
-              <button 
+              <button
                 style={{
                   ...styles.settingsTab,
-                  ...(editMode ? {} : styles.activeTab)
+                  ...(editMode ? {} : styles.activeTab),
                 }}
                 onClick={() => setEditMode(false)}
               >
                 View Profile
               </button>
-              <button 
+              <button
                 style={{
                   ...styles.settingsTab,
-                  ...(editMode ? styles.activeTab : {})
+                  ...(editMode ? styles.activeTab : {}),
                 }}
                 onClick={() => setEditMode(true)}
               >
                 Edit Profile
               </button>
             </div>
-            
+
             {settingsError && (
               <div style={styles.alertError}>
                 <span style={styles.alertIcon}>⚠️</span>
                 {settingsError}
               </div>
             )}
-            
+
             {settingsSuccess && (
               <div style={styles.alertSuccess}>
                 <span style={styles.alertIcon}>✅</span>
                 {settingsSuccess}
               </div>
             )}
-            
+
             <div style={styles.settingsCard}>
               <h2 style={styles.settingsTitle}>
-                {editMode ? 'Edit Your Profile' : 'Profile Information'}
+                {editMode ? "Edit Your Profile" : "Profile Information"}
               </h2>
-              
+
               <form onSubmit={handleProfileUpdate}>
                 <div style={styles.formRow}>
                   <div style={styles.formGroup}>
@@ -486,7 +560,7 @@ function DoctorProfilePage() {
                     />
                   </div>
                 </div>
-                
+
                 <div style={styles.formRow}>
                   <div style={styles.formGroup}>
                     <label style={styles.formLabel}>Consultation Fee ($)</label>
@@ -501,7 +575,7 @@ function DoctorProfilePage() {
                     />
                   </div>
                 </div>
-                
+
                 <div style={styles.formGroup}>
                   <label style={styles.formLabel}>Bio</label>
                   <textarea
@@ -514,7 +588,7 @@ function DoctorProfilePage() {
                     rows={4}
                   />
                 </div>
-                
+
                 <h3 style={styles.subsectionTitle}>Availability</h3>
                 <div style={styles.availabilitySettings}>
                   {Object.entries(availability).map(([day, schedule]) => (
@@ -523,7 +597,9 @@ function DoctorProfilePage() {
                         <input
                           type="checkbox"
                           checked={schedule.available}
-                          onChange={() => handleAvailabilityChange(day, "available")}
+                          onChange={() =>
+                            handleAvailabilityChange(day, "available")
+                          }
                           style={styles.checkbox}
                           disabled={!editMode}
                         />
@@ -534,7 +610,13 @@ function DoctorProfilePage() {
                           <input
                             type="time"
                             value={schedule.start}
-                            onChange={(e) => handleAvailabilityChange(day, "start", e.target.value)}
+                            onChange={(e) =>
+                              handleAvailabilityChange(
+                                day,
+                                "start",
+                                e.target.value
+                              )
+                            }
                             style={styles.timeInput}
                             disabled={!editMode}
                           />
@@ -542,7 +624,13 @@ function DoctorProfilePage() {
                           <input
                             type="time"
                             value={schedule.end}
-                            onChange={(e) => handleAvailabilityChange(day, "end", e.target.value)}
+                            onChange={(e) =>
+                              handleAvailabilityChange(
+                                day,
+                                "end",
+                                e.target.value
+                              )
+                            }
                             style={styles.timeInput}
                             disabled={!editMode}
                           />
@@ -551,7 +639,7 @@ function DoctorProfilePage() {
                     </div>
                   ))}
                 </div>
-                
+
                 <h3 style={styles.subsectionTitle}>Notification Preferences</h3>
                 <div style={styles.notificationSettings}>
                   {Object.entries(notificationPrefs).map(([type, enabled]) => (
@@ -564,32 +652,30 @@ function DoctorProfilePage() {
                         disabled={!editMode}
                       />
                       <span style={styles.notificationType}>
-                        {type.charAt(0).toUpperCase() + type.slice(1)} Notifications
+                        {type.charAt(0).toUpperCase() + type.slice(1)}{" "}
+                        Notifications
                       </span>
                     </label>
                   ))}
                 </div>
-                
+
                 {editMode && (
                   <div style={styles.formActions}>
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       onClick={() => setEditMode(false)}
                       style={styles.cancelButton}
                     >
                       Cancel
                     </button>
-                    <button 
-                      type="submit" 
-                      style={styles.saveButton}
-                    >
+                    <button type="submit" style={styles.saveButton}>
                       Save Changes
                     </button>
                   </div>
                 )}
               </form>
             </div>
-            
+
             <div style={styles.settingsCard}>
               <h2 style={styles.settingsTitle}>Change Password</h2>
               <form onSubmit={handlePasswordUpdate}>
@@ -606,7 +692,7 @@ function DoctorProfilePage() {
                     />
                   </div>
                 </div>
-                
+
                 <div style={styles.formRow}>
                   <div style={styles.formGroup}>
                     <label style={styles.formLabel}>New Password</label>
@@ -631,12 +717,9 @@ function DoctorProfilePage() {
                     />
                   </div>
                 </div>
-                
+
                 <div style={styles.formActions}>
-                  <button 
-                    type="submit" 
-                    style={styles.saveButton}
-                  >
+                  <button type="submit" style={styles.saveButton}>
                     Update Password
                   </button>
                 </div>
@@ -644,11 +727,11 @@ function DoctorProfilePage() {
             </div>
           </div>
         );
-        
+
       case "Logout":
         router.push("/");
         return null;
-        
+
       default:
         return <div style={styles.notFound}>Invalid section.</div>;
     }
@@ -659,47 +742,53 @@ function DoctorProfilePage() {
       <aside style={styles.sidebar}>
         <div style={styles.sidebarHeader}>
           <div style={styles.sidebarAvatar}>
-            <img
+            <Image
               src="https://th.bing.com/th/id/OIP.Z-jIioX1b136277SvqD10QHaHx?rs=1&pid=ImgDetMain"
               alt="Profile"
+              width={48}
+              height={48}
               style={styles.sidebarAvatarImage}
             />
           </div>
           <div style={styles.sidebarUserInfo}>
             <div style={styles.sidebarUserName}>Dr. {doctor.full_name}</div>
-            <div style={styles.sidebarUserRole}>{doctor.speciality || "Doctor"}</div>
+            <div style={styles.sidebarUserRole}>
+              {doctor.speciality || "Doctor"}
+            </div>
           </div>
         </div>
-        
+
         <ul style={styles.sidebarMenu}>
-          {["Profile Overview", "Patients", "Settings", "Logout"].map((item) => (
-            <li
-              key={`menu-${item}`}
-              style={{
-                ...styles.menuItem,
-                ...(activeSection === item ? styles.activeMenuItem : {}),
-              }}
-              onClick={() => setActiveSection(item)}
-            >
-              <span style={styles.menuItemIcon}>
-                {item === "Profile Overview" && "👤"}
-                {item === "Patients" && "👨‍⚕️"}
-                {item === "Settings" && "⚙️"}
-                {item === "Logout" && "🚪"}
-              </span>
-              <span style={styles.menuItemText}>{item}</span>
-              {activeSection === item && (
-                <span style={styles.menuItemActiveMarker}></span>
-              )}
-            </li>
-          ))}
+          {["Profile Overview", "Patients", "Settings", "Logout"].map(
+            (item) => (
+              <li
+                key={`menu-${item}`}
+                style={{
+                  ...styles.menuItem,
+                  ...(activeSection === item ? styles.activeMenuItem : {}),
+                }}
+                onClick={() => setActiveSection(item)}
+              >
+                <span style={styles.menuItemIcon}>
+                  {item === "Profile Overview" && "👤"}
+                  {item === "Patients" && "👨‍⚕️"}
+                  {item === "Settings" && "⚙️"}
+                  {item === "Logout" && "🚪"}
+                </span>
+                <span style={styles.menuItemText}>{item}</span>
+                {activeSection === item && (
+                  <span style={styles.menuItemActiveMarker}></span>
+                )}
+              </li>
+            )
+          )}
         </ul>
-        
+
         <div style={styles.sidebarFooter}>
           <div style={styles.versionText}>v1.0.0</div>
         </div>
       </aside>
-      
+
       <main style={styles.mainContent}>
         <header style={styles.header}>
           <div>
@@ -709,9 +798,12 @@ function DoctorProfilePage() {
               {activeSection === "Settings" && "Account Settings"}
             </h1>
             <p style={styles.pageSubtitle}>
-              {activeSection === "Profile Overview" && "View and manage your professional profile"}
-              {activeSection === "Patients" && "Manage your patient appointments and communications"}
-              {activeSection === "Settings" && "Update your account preferences and security"}
+              {activeSection === "Profile Overview" &&
+                "View and manage your professional profile"}
+              {activeSection === "Patients" &&
+                "Manage your patient appointments and communications"}
+              {activeSection === "Settings" &&
+                "Update your account preferences and security"}
             </p>
           </div>
           <div style={styles.headerActions}>
@@ -721,15 +813,19 @@ function DoctorProfilePage() {
             </button>
           </div>
         </header>
-        
+
         {renderSection()}
       </main>
-      
+
       {chatOpen && selectedPatient && (
         <ChatModal isOpen={chatOpen} onClose={() => setChatOpen(false)}>
           <Chat
             appointmentId={selectedPatient.id}
-            currentUser={{ id: doctor.id, name: `Dr. ${doctor.full_name}`, type: "doctor" }}
+            currentUser={{
+              id: doctor.id,
+              name: `Dr. ${doctor.full_name}`,
+              type: "doctor",
+            }}
             recipientUser={{
               id: selectedPatient.id,
               name: `${selectedPatient.firstName} ${selectedPatient.lastName}`,
@@ -744,62 +840,62 @@ function DoctorProfilePage() {
 
 const styles = {
   // Dashboard Layout
-  dashboardContainer: { 
-    display: "flex", 
-    minHeight: "100vh", 
+  dashboardContainer: {
+    display: "flex",
+    minHeight: "100vh",
     fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-    backgroundColor: "#f8fafc"
+    backgroundColor: "#f8fafc",
   },
-  
+
   // Sidebar Styles
-  sidebar: { 
-    width: "280px", 
-    backgroundColor: "#ffffff", 
+  sidebar: {
+    width: "280px",
+    backgroundColor: "#ffffff",
     color: "#334155",
     padding: "0",
     boxShadow: "0 0 20px rgba(0, 0, 0, 0.05)",
     display: "flex",
     flexDirection: "column",
-    borderRight: "1px solid #e2e8f0"
+    borderRight: "1px solid #e2e8f0",
   },
   sidebarHeader: {
     padding: "24px",
     borderBottom: "1px solid #f1f5f9",
     display: "flex",
     alignItems: "center",
-    gap: "12px"
+    gap: "12px",
   },
   sidebarAvatar: {
     width: "48px",
     height: "48px",
     borderRadius: "50%",
     overflow: "hidden",
-    backgroundColor: "#f1f5f9"
+    backgroundColor: "#f1f5f9",
   },
   sidebarAvatarImage: {
     width: "100%",
     height: "100%",
-    objectFit: "cover"
+    objectFit: "cover",
   },
   sidebarUserInfo: {
     display: "flex",
-    flexDirection: "column"
+    flexDirection: "column",
   },
   sidebarUserName: {
     fontWeight: "600",
     fontSize: "15px",
-    color: "#0f172a"
+    color: "#0f172a",
   },
   sidebarUserRole: {
     fontSize: "13px",
     color: "#64748b",
-    marginTop: "2px"
+    marginTop: "2px",
   },
-  sidebarMenu: { 
-    listStyleType: "none", 
+  sidebarMenu: {
+    listStyleType: "none",
     padding: "0",
     margin: "0",
-    flex: "1"
+    flex: "1",
   },
   menuItem: {
     fontSize: "14px",
@@ -809,21 +905,21 @@ const styles = {
     alignItems: "center",
     position: "relative",
     color: "#64748b",
-    transition: "all 0.2s ease"
+    transition: "all 0.2s ease",
   },
   activeMenuItem: {
     backgroundColor: "#f8fafc",
     color: "#3b82f6",
-    fontWeight: "500"
+    fontWeight: "500",
   },
   menuItemIcon: {
     marginRight: "12px",
     fontSize: "18px",
     width: "24px",
-    textAlign: "center"
+    textAlign: "center",
   },
   menuItemText: {
-    flex: "1"
+    flex: "1",
   },
   menuItemActiveMarker: {
     width: "4px",
@@ -831,23 +927,23 @@ const styles = {
     backgroundColor: "#3b82f6",
     borderRadius: "2px",
     position: "absolute",
-    right: "0"
+    right: "0",
   },
   sidebarFooter: {
     padding: "16px 24px",
     borderTop: "1px solid #f1f5f9",
     fontSize: "12px",
-    color: "#94a3b8"
+    color: "#94a3b8",
   },
   versionText: {
-    textAlign: "center"
+    textAlign: "center",
   },
-  
+
   // Main Content Styles
-  mainContent: { 
-    flex: "1", 
+  mainContent: {
+    flex: "1",
     padding: "0",
-    backgroundColor: "#f8fafc"
+    backgroundColor: "#f8fafc",
   },
   header: {
     padding: "24px 32px",
@@ -855,23 +951,23 @@ const styles = {
     borderBottom: "1px solid #e2e8f0",
     display: "flex",
     justifyContent: "space-between",
-    alignItems: "center"
+    alignItems: "center",
   },
-  pageTitle: { 
-    fontSize: "22px", 
-    fontWeight: "600", 
-    color: "#0f172a", 
-    margin: "0" 
+  pageTitle: {
+    fontSize: "22px",
+    fontWeight: "600",
+    color: "#0f172a",
+    margin: "0",
   },
   pageSubtitle: {
     fontSize: "14px",
     color: "#64748b",
     margin: "4px 0 0",
-    fontWeight: "400"
+    fontWeight: "400",
   },
   headerActions: {
     display: "flex",
-    gap: "16px"
+    gap: "16px",
   },
   notificationButton: {
     position: "relative",
@@ -885,10 +981,10 @@ const styles = {
     height: "40px",
     display: "flex",
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
   },
   notificationIcon: {
-    fontSize: "18px"
+    fontSize: "18px",
   },
   notificationBadge: {
     position: "absolute",
@@ -902,9 +998,9 @@ const styles = {
     fontSize: "10px",
     display: "flex",
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
   },
-  
+
   // Loading State
   loadingContainer: {
     display: "flex",
@@ -912,7 +1008,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     height: "100vh",
-    gap: "16px"
+    gap: "16px",
   },
   loadingSpinner: {
     width: "48px",
@@ -920,14 +1016,14 @@ const styles = {
     border: "4px solid #e2e8f0",
     borderTopColor: "#3b82f6",
     borderRadius: "50%",
-    animation: "spin 1s linear infinite"
+    animation: "spin 1s linear infinite",
   },
   loadingText: {
     fontSize: "16px",
     color: "#64748b",
-    marginTop: "16px"
+    marginTop: "16px",
   },
-  
+
   // Error State
   errorContainer: {
     display: "flex",
@@ -938,22 +1034,22 @@ const styles = {
     padding: "24px",
     textAlign: "center",
     maxWidth: "400px",
-    margin: "0 auto"
+    margin: "0 auto",
   },
   errorIcon: {
     fontSize: "48px",
-    marginBottom: "16px"
+    marginBottom: "16px",
   },
   errorTitle: {
     fontSize: "20px",
     fontWeight: "600",
     color: "#0f172a",
-    margin: "0 0 8px"
+    margin: "0 0 8px",
   },
   errorText: {
     fontSize: "15px",
     color: "#64748b",
-    margin: "0 0 24px"
+    margin: "0 0 24px",
   },
   retryButton: {
     backgroundColor: "#3b82f6",
@@ -966,10 +1062,10 @@ const styles = {
     cursor: "pointer",
     transition: "background-color 0.2s",
     ":hover": {
-      backgroundColor: "#2563eb"
-    }
+      backgroundColor: "#2563eb",
+    },
   },
-  
+
   // Not Found State
   notFoundContainer: {
     display: "flex",
@@ -978,34 +1074,34 @@ const styles = {
     justifyContent: "center",
     height: "100vh",
     padding: "24px",
-    textAlign: "center"
+    textAlign: "center",
   },
   notFoundTitle: {
     fontSize: "20px",
     fontWeight: "600",
     color: "#0f172a",
-    margin: "0 0 8px"
+    margin: "0 0 8px",
   },
   notFoundText: {
     fontSize: "15px",
     color: "#64748b",
-    margin: "0"
+    margin: "0",
   },
-  
+
   // Profile Overview Section
   profileCard: {
     backgroundColor: "#ffffff",
     borderRadius: "12px",
     margin: "24px",
     overflow: "hidden",
-    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)"
+    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
   },
   profileHeader: {
     display: "flex",
     alignItems: "center",
     padding: "24px",
     borderBottom: "1px solid #f1f5f9",
-    gap: "20px"
+    gap: "20px",
   },
   avatarContainer: {
     width: "80px",
@@ -1013,42 +1109,42 @@ const styles = {
     borderRadius: "50%",
     overflow: "hidden",
     backgroundColor: "#f1f5f9",
-    flexShrink: "0"
+    flexShrink: "0",
   },
   avatar: {
     width: "100%",
     height: "100%",
-    objectFit: "cover"
+    objectFit: "cover",
   },
   profileTitles: {
-    flex: "1"
+    flex: "1",
   },
   doctorName: {
     fontSize: "20px",
     fontWeight: "600",
     color: "#0f172a",
-    margin: "0 0 4px"
+    margin: "0 0 4px",
   },
   doctorSpeciality: {
     fontSize: "15px",
     color: "#64748b",
-    margin: "0 0 8px"
+    margin: "0 0 8px",
   },
   ratingContainer: {
     display: "flex",
     alignItems: "center",
-    gap: "8px"
+    gap: "8px",
   },
   ratingStars: {
     color: "#f59e0b",
-    fontSize: "16px"
+    fontSize: "16px",
   },
   ratingText: {
     fontSize: "13px",
-    color: "#64748b"
+    color: "#64748b",
   },
   profileDetails: {
-    padding: "24px"
+    padding: "24px",
   },
   sectionTitle: {
     fontSize: "16px",
@@ -1056,56 +1152,56 @@ const styles = {
     color: "#0f172a",
     margin: "0 0 16px",
     paddingBottom: "8px",
-    borderBottom: "1px solid #f1f5f9"
+    borderBottom: "1px solid #f1f5f9",
   },
   detailsGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
     gap: "16px",
-    marginBottom: "24px"
+    marginBottom: "24px",
   },
   detailItem: {
     display: "flex",
     gap: "12px",
-    alignItems: "flex-start"
+    alignItems: "flex-start",
   },
   detailIcon: {
     fontSize: "20px",
     color: "#64748b",
-    marginTop: "2px"
+    marginTop: "2px",
   },
   detailLabel: {
     fontSize: "13px",
     color: "#64748b",
-    marginBottom: "2px"
+    marginBottom: "2px",
   },
   detailValue: {
     fontSize: "15px",
     color: "#0f172a",
-    fontWeight: "500"
+    fontWeight: "500",
   },
   bioContainer: {
     backgroundColor: "#f8fafc",
     borderRadius: "8px",
     padding: "16px",
-    marginBottom: "24px"
+    marginBottom: "24px",
   },
   bioText: {
     fontSize: "15px",
     color: "#334155",
     lineHeight: "1.6",
-    margin: "0"
+    margin: "0",
   },
   emptyBio: {
     fontSize: "15px",
     color: "#94a3b8",
     fontStyle: "italic",
-    margin: "0"
+    margin: "0",
   },
   availabilityGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-    gap: "12px"
+    gap: "12px",
   },
   availabilityItem: {
     backgroundColor: "#f8fafc",
@@ -1113,80 +1209,80 @@ const styles = {
     padding: "12px 16px",
     display: "flex",
     justifyContent: "space-between",
-    alignItems: "center"
+    alignItems: "center",
   },
   availabilityDay: {
     fontSize: "14px",
     fontWeight: "500",
-    color: "#0f172a"
+    color: "#0f172a",
   },
   availabilityTime: {
     fontSize: "13px",
     color: "#3b82f6",
-    fontWeight: "500"
+    fontWeight: "500",
   },
   availabilityClosed: {
     fontSize: "13px",
     color: "#94a3b8",
-    fontStyle: "italic"
+    fontStyle: "italic",
   },
-  
+
   // Patients Section
   patientsContainer: {
     backgroundColor: "#ffffff",
     borderRadius: "12px",
     margin: "24px",
     overflow: "hidden",
-    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)"
+    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
   },
   patientsHeader: {
     padding: "20px 24px",
     borderBottom: "1px solid #f1f5f9",
     display: "flex",
     justifyContent: "space-between",
-    alignItems: "center"
+    alignItems: "center",
   },
   patientsTitle: {
     fontSize: "18px",
     fontWeight: "600",
     color: "#0f172a",
-    margin: "0"
+    margin: "0",
   },
   patientsStats: {
     display: "flex",
-    gap: "16px"
+    gap: "16px",
   },
   statCard: {
     backgroundColor: "#f8fafc",
     borderRadius: "8px",
     padding: "12px 16px",
     minWidth: "80px",
-    textAlign: "center"
+    textAlign: "center",
   },
   statNumber: {
     fontSize: "18px",
     fontWeight: "600",
     color: "#0f172a",
-    display: "block"
+    display: "block",
   },
   statLabel: {
     fontSize: "12px",
     color: "#64748b",
     marginTop: "4px",
-    display: "block"
+    display: "block",
   },
   tableContainer: {
     overflowX: "auto",
-    padding: "0 24px 24px"
+    padding: "0 24px 24px",
   },
   patientTable: {
     width: "100%",
     borderCollapse: "separate",
     borderSpacing: "0",
-    marginTop: "16px"
+    marginTop: "16px",
   },
   tableHeader: {
-    backgroundColor: "#f8fafc"
+    backgroundColor: "#f8fafc",
   },
   tableHeaderCell: {
     padding: "12px 16px",
@@ -1195,13 +1291,13 @@ const styles = {
     fontWeight: "500",
     color: "#64748b",
     whiteSpace: "nowrap",
-    borderBottom: "1px solid #e2e8f0"
+    borderBottom: "1px solid #e2e8f0",
   },
   tableRow: {
     transition: "background-color 0.2s",
     ":hover": {
-      backgroundColor: "#f8fafc"
-    }
+      backgroundColor: "#f8fafc",
+    },
   },
   tableCell: {
     padding: "16px",
@@ -1209,12 +1305,12 @@ const styles = {
     fontSize: "14px",
     color: "#334155",
     borderBottom: "1px solid #f1f5f9",
-    verticalAlign: "middle"
+    verticalAlign: "middle",
   },
   patientInfo: {
     display: "flex",
     alignItems: "center",
-    gap: "12px"
+    gap: "12px",
   },
   patientAvatar: {
     width: "40px",
@@ -1226,21 +1322,21 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     fontWeight: "500",
-    flexShrink: "0"
+    flexShrink: "0",
   },
   patientName: {
     fontWeight: "500",
-    color: "#0f172a"
+    color: "#0f172a",
   },
   patientMeta: {
     fontSize: "13px",
     color: "#64748b",
-    marginTop: "2px"
+    marginTop: "2px",
   },
   patientDetails: {
     display: "flex",
     flexDirection: "column",
-    gap: "4px"
+    gap: "4px",
   },
   diseaseTag: {
     backgroundColor: "#f0fdf4",
@@ -1249,31 +1345,31 @@ const styles = {
     padding: "4px 8px",
     borderRadius: "4px",
     display: "inline-block",
-    fontWeight: "500"
+    fontWeight: "500",
   },
   contactInfo: {
     fontSize: "13px",
-    color: "#64748b"
+    color: "#64748b",
   },
   appointmentTime: {
     display: "flex",
-    flexDirection: "column"
+    flexDirection: "column",
   },
   appointmentDate: {
     fontWeight: "500",
-    color: "#0f172a"
+    color: "#0f172a",
   },
   appointmentHour: {
     fontSize: "13px",
     color: "#64748b",
-    marginTop: "2px"
+    marginTop: "2px",
   },
   statusBadge: {
     padding: "6px 12px",
     borderRadius: "20px",
     fontSize: "12px",
     fontWeight: "500",
-    display: "inline-block"
+    display: "inline-block",
   },
   chatButton: {
     backgroundColor: "#3b82f6",
@@ -1290,43 +1386,43 @@ const styles = {
     gap: "8px",
     position: "relative",
     ":hover": {
-      backgroundColor: "#2563eb"
-    }
+      backgroundColor: "#2563eb",
+    },
   },
   chatIcon: {
-    fontSize: "16px"
+    fontSize: "16px",
   },
   noPatients: {
     padding: "40px 24px",
-    textAlign: "center"
+    textAlign: "center",
   },
   noPatientsIcon: {
     fontSize: "48px",
     marginBottom: "16px",
-    opacity: "0.6"
+    opacity: "0.6",
   },
   noPatientsTitle: {
     fontSize: "18px",
     fontWeight: "600",
     color: "#0f172a",
-    margin: "0 0 8px"
+    margin: "0 0 8px",
   },
   noPatientsText: {
     fontSize: "15px",
     color: "#64748b",
     margin: "0",
     maxWidth: "400px",
-    margin: "0 auto"
+    margin: "0 auto",
   },
-  
+
   // Settings Section
   settingsContainer: {
-    padding: "24px"
+    padding: "24px",
   },
   settingsTabs: {
     display: "flex",
     borderBottom: "1px solid #e2e8f0",
-    marginBottom: "24px"
+    marginBottom: "24px",
   },
   settingsTab: {
     padding: "12px 24px",
@@ -1338,8 +1434,8 @@ const styles = {
     color: "#64748b",
     position: "relative",
     ":hover": {
-      color: "#3b82f6"
-    }
+      color: "#3b82f6",
+    },
   },
   activeTab: {
     color: "#3b82f6",
@@ -1350,8 +1446,8 @@ const styles = {
       left: "0",
       right: "0",
       height: "2px",
-      backgroundColor: "#3b82f6"
-    }
+      backgroundColor: "#3b82f6",
+    },
   },
   alertError: {
     backgroundColor: "#fee2e2",
@@ -1362,7 +1458,7 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: "8px",
-    fontSize: "14px"
+    fontSize: "14px",
   },
   alertSuccess: {
     backgroundColor: "#dcfce7",
@@ -1373,42 +1469,42 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: "8px",
-    fontSize: "14px"
+    fontSize: "14px",
   },
   alertIcon: {
-    fontSize: "16px"
+    fontSize: "16px",
   },
   settingsCard: {
     backgroundColor: "#ffffff",
     borderRadius: "12px",
     padding: "24px",
     marginBottom: "24px",
-    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)"
+    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
   },
   settingsTitle: {
     fontSize: "18px",
     fontWeight: "600",
     color: "#0f172a",
-    margin: "0 0 24px"
+    margin: "0 0 24px",
   },
   formRow: {
     display: "flex",
     gap: "24px",
     marginBottom: "16px",
     ":last-child": {
-      marginBottom: "0"
-    }
+      marginBottom: "0",
+    },
   },
   formGroup: {
     flex: "1",
-    marginBottom: "16px"
+    marginBottom: "16px",
   },
   formLabel: {
     display: "block",
     fontSize: "14px",
     color: "#64748b",
     marginBottom: "8px",
-    fontWeight: "500"
+    fontWeight: "500",
   },
   formInput: {
     width: "100%",
@@ -1419,13 +1515,13 @@ const styles = {
     transition: "border-color 0.2s",
     ":focus": {
       outline: "none",
-      borderColor: "#3b82f6"
+      borderColor: "#3b82f6",
     },
     ":disabled": {
       backgroundColor: "#f8fafc",
       color: "#94a3b8",
-      cursor: "not-allowed"
-    }
+      cursor: "not-allowed",
+    },
   },
   formTextarea: {
     width: "100%",
@@ -1438,13 +1534,13 @@ const styles = {
     minHeight: "100px",
     ":focus": {
       outline: "none",
-      borderColor: "#3b82f6"
+      borderColor: "#3b82f6",
     },
     ":disabled": {
       backgroundColor: "#f8fafc",
       color: "#94a3b8",
-      cursor: "not-allowed"
-    }
+      cursor: "not-allowed",
+    },
   },
   subsectionTitle: {
     fontSize: "16px",
@@ -1452,18 +1548,18 @@ const styles = {
     color: "#0f172a",
     margin: "24px 0 16px",
     paddingTop: "16px",
-    borderTop: "1px solid #f1f5f9"
+    borderTop: "1px solid #f1f5f9",
   },
   availabilitySettings: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
     gap: "12px",
-    marginBottom: "16px"
+    marginBottom: "16px",
   },
   availabilitySettingItem: {
     display: "flex",
     flexDirection: "column",
-    gap: "8px"
+    gap: "8px",
   },
   availabilitySettingLabel: {
     display: "flex",
@@ -1472,21 +1568,21 @@ const styles = {
     fontSize: "14px",
     color: "#334155",
     cursor: "pointer",
-    userSelect: "none"
+    userSelect: "none",
   },
   checkbox: {
     width: "16px",
     height: "16px",
     cursor: "pointer",
     ":disabled": {
-      cursor: "not-allowed"
-    }
+      cursor: "not-allowed",
+    },
   },
   timeInputs: {
     display: "flex",
     alignItems: "center",
     gap: "8px",
-    marginLeft: "24px"
+    marginLeft: "24px",
   },
   timeInput: {
     padding: "8px 12px",
@@ -1495,22 +1591,22 @@ const styles = {
     fontSize: "14px",
     ":focus": {
       outline: "none",
-      borderColor: "#3b82f6"
+      borderColor: "#3b82f6",
     },
     ":disabled": {
       backgroundColor: "#f8fafc",
       color: "#94a3b8",
-      cursor: "not-allowed"
-    }
+      cursor: "not-allowed",
+    },
   },
   timeSeparator: {
     fontSize: "13px",
-    color: "#64748b"
+    color: "#64748b",
   },
   notificationSettings: {
     display: "flex",
     flexDirection: "column",
-    gap: "12px"
+    gap: "12px",
   },
   notificationSettingLabel: {
     display: "flex",
@@ -1519,10 +1615,10 @@ const styles = {
     fontSize: "14px",
     color: "#334155",
     cursor: "pointer",
-    userSelect: "none"
+    userSelect: "none",
   },
   notificationType: {
-    flex: "1"
+    flex: "1",
   },
   formActions: {
     display: "flex",
@@ -1530,7 +1626,7 @@ const styles = {
     gap: "12px",
     marginTop: "24px",
     paddingTop: "16px",
-    borderTop: "1px solid #f1f5f9"
+    borderTop: "1px solid #f1f5f9",
   },
   cancelButton: {
     backgroundColor: "transparent",
@@ -1543,8 +1639,8 @@ const styles = {
     cursor: "pointer",
     transition: "all 0.2s",
     ":hover": {
-      backgroundColor: "#f8fafc"
-    }
+      backgroundColor: "#f8fafc",
+    },
   },
   saveButton: {
     backgroundColor: "#3b82f6",
@@ -1557,8 +1653,8 @@ const styles = {
     cursor: "pointer",
     transition: "background-color 0.2s",
     ":hover": {
-      backgroundColor: "#2563eb"
-    }
+      backgroundColor: "#2563eb",
+    },
   },
 
   // Chat Modal Styles
@@ -1572,20 +1668,20 @@ const styles = {
     boxShadow: "-4px 0 20px rgba(0, 0, 0, 0.1)",
     zIndex: "1000",
     display: "flex",
-    flexDirection: "column"
+    flexDirection: "column",
   },
   chatHeader: {
     padding: "16px 24px",
     borderBottom: "1px solid #f1f5f9",
     display: "flex",
     justifyContent: "space-between",
-    alignItems: "center"
+    alignItems: "center",
   },
   chatTitle: {
     fontSize: "16px",
     fontWeight: "600",
     color: "#0f172a",
-    margin: "0"
+    margin: "0",
   },
   closeButton: {
     backgroundColor: "transparent",
@@ -1593,18 +1689,18 @@ const styles = {
     cursor: "pointer",
     fontSize: "20px",
     color: "#64748b",
-    padding: "4px"
+    padding: "4px",
   },
   chatContent: {
     flex: "1",
-    overflow: "hidden"
+    overflow: "hidden",
   },
 
   // Keyframes for loading spinner
   "@keyframes spin": {
     "0%": { transform: "rotate(0deg)" },
-    "100%": { transform: "rotate(360deg)" }
-  }
+    "100%": { transform: "rotate(360deg)" },
+  },
 };
 
 export default DoctorProfilePage;

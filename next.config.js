@@ -13,6 +13,6 @@ module.exports = {
     return config;
   },
   images: {
-    domains: ['images.pexels.com'], 
+    domains: ['images.pexels.com', 'th.bing.com', 'flagcdn.com'] 
   },
 };

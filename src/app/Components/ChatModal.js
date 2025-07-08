@@ -1,6 +1,8 @@
 import React from 'react';
 
 export default function ChatModal({ isOpen, onClose, children }) {
+  const [isHovering, setIsHovering] = React.useState(false);
+
   if (!isOpen) return null;
 
   const overlayStyle = {
@@ -16,7 +18,7 @@ export default function ChatModal({ isOpen, onClose, children }) {
     zIndex: 1000,
     transition: 'opacity 0.3s ease-in-out',
     backdropFilter: 'blur(4px)',
-    padding: '1rem', // add some breathing room around the modal
+    padding: '1rem',
   };
 
   const modalStyle = {
@@ -25,7 +27,7 @@ export default function ChatModal({ isOpen, onClose, children }) {
     boxShadow: '0 30px 60px rgba(0, 0, 0, 0.2)',
     width: '100%',
     maxWidth: '42rem',
-    maxHeight: '90vh', // this ensures it won't overflow vertically
+    maxHeight: '90vh',
     overflowY: 'auto',
     animation: 'fadeInScale 0.3s ease-in-out',
     fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
@@ -74,8 +76,6 @@ export default function ChatModal({ isOpen, onClose, children }) {
     lineHeight: 1.6,
     backgroundColor: '#ffffff',
   };
-
-  const [isHovering, setIsHovering] = React.useState(false);
 
   return (
     <div style={overlayStyle}>

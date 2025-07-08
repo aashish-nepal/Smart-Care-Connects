@@ -6,6 +6,8 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMicrophone, faPaperclip, faPaperPlane, faVideo } from '@fortawesome/free-solid-svg-icons';
 import VideoCallModal from './VideoCallModal';
+import Image from 'next/image';
+
 
 export default function Chat({ appointmentId, currentUser, recipientUser }) {
   const [messages, setMessages] = useState([]);
@@ -317,7 +319,7 @@ export default function Chat({ appointmentId, currentUser, recipientUser }) {
                       <div style={styles.fileInfo}>
                         {message.file.type.startsWith('image/') ? (
                           <>
-                            <img 
+                            <Image
                               src={message.file.url} 
                               alt="Attachment" 
                               style={styles.fileImage}

@@ -16,17 +16,17 @@ function Header() {
     setIsMenuOpen(!isMenuOpen);
   };
 
-  const handleClickOutside = (event) => {
-    if (
-      sidebarRef.current &&
-      !sidebarRef.current.contains(event.target) &&
-      isMenuOpen
-    ) {
-      setIsMenuOpen(false);
-    }
-  };
-
   useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        sidebarRef.current &&
+        !sidebarRef.current.contains(event.target) &&
+        isMenuOpen
+      ) {
+        setIsMenuOpen(false);
+      }
+    };
+
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isMenuOpen]);
@@ -108,19 +108,19 @@ function Header() {
               ))}
             </ul>
 
-              <Link
-                href="/doctor-login"
-                className="p-3 rounded-md bg-customDark text-white hover:bg-customSecondary text-xs transition-colors duration-500 ease-in-out"
-              >
-                Login as Doctor
-              </Link>
+            <Link
+              href="/doctor-login"
+              className="p-3 rounded-md bg-customDark text-white hover:bg-customSecondary text-xs transition-colors duration-500 ease-in-out"
+            >
+              Login as Doctor
+            </Link>
 
-              <Link
-                href="/patient-login"
-                className="p-3 rounded-md bg-customDark text-white hover:bg-customSecondary text-xs transition-colors duration-500 ease-in-out"
-              >
-                Login as Patient
-              </Link>
+            <Link
+              href="/patient-login"
+              className="p-3 rounded-md bg-customDark text-white hover:bg-customSecondary text-xs transition-colors duration-500 ease-in-out"
+            >
+              Login as Patient
+            </Link>
           </div>
 
           <div className="md:hidden">
@@ -170,14 +170,14 @@ function Header() {
                 </li>
               ))}
             </ul>
-            
-              <Link
-                href="/doctor-appointment"
-                className="p-3 rounded-md bg-customDark text-white hover:bg-customSecondary text-xs transition-colors duration-500 ease-in-out"
-              >
-                <i className="bi bi-calendar2-minus-fill pr-2" />
-                Make an Appointment
-              </Link>
+
+            <Link
+              href="/doctor-appointment"
+              className="p-3 rounded-md bg-customDark text-white hover:bg-customSecondary text-xs transition-colors duration-500 ease-in-out"
+            >
+              <i className="bi bi-calendar2-minus-fill pr-2" />
+              Make an Appointment
+            </Link>
           </div>
         </div>
       </section>
